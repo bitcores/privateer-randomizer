@@ -26,6 +26,7 @@ Game seed can be left empty.\
 Entering anything other than Y or YES for randomizer settings will be interpreted as a NO.
 
 **CD version things**
+
 In my case, I installed Privateer from a CD in DosBox manually, so I had a separate game directory and a CD directory with the PRIV.TRE and INITCFG.PAK in separate places.\
 If this is the case, you can combine the two directories into one. Copy the two .TRE files (PRIV.TRE and RF.TRE) into the game directory and edit the two PRIV.CFG and RF.CFG files.\
 These files have the paths to the .TRE files. Usually it will have something like
@@ -38,8 +39,8 @@ where D: points to your CD drive. Just change it to the mounted directory of you
 ```
 
 **OpenPrivateer things**
-I haven't done much testing in OpenPrivateer yet but from what I have seen there are differences in how OpenPrivateer does the Nav computers so it will display the randomized destination systems in the Nav computer.\
-Beta, Gamma, and Delta Prime also do not crash OpenPrivateer when you open the Nav computer, which is a plus.
+
+I haven't done much testing in OpenPrivateer yet but from what I have seen there are differences in how OpenPrivateer does the Nav computers so it will display the randomized destination systems in the Nav computer.
 
 **Roadmap**
 

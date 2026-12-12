@@ -43,17 +43,20 @@ shipscr = {'PIRATYPETALPIR\x00\x00': ['PIR_SF', 'PIR_DA', 'PIR_SA', 'PIR_AA', 'P
            'TALNWIMPTALRELIG': ['COM_SF', 'COM_DF', 'COM_AF']}
 
 # these are all the bases that are in systems with a ship dealer
-bases = [0, 1, 2, 3, 5, 6, 9, 10, 13, 14, 15, 16, 17, 18, 19, 21, 24, 26, 29, 30, 31, 32, 33, 35, 38, 
-         39, 40, 41, 43, 44, 46, 48, 50, 51, 52, 53, 56, 57, 58]
+bases = [(0,"Achilles",1), (1,"Anapolis",8), (2,"Basque",1), (3,"Basra",2), (5,"Bodensee",8), (6,"Burton",1),
+         (9,"Edinburgh",2), (10,"Edom",4), (13,"Glasgow",2), (14,"Gracchus",4), (15,"Hector",1), (16,"Heimdel",8), 
+         (17,"Helen",1), (18,"Jolson",4), (19,"Joplin",4), (21,"Lisacc",8), (24,"Magdaline",1), (26,"Meadow",4),
+         (29,"Munchen",8), (30,"N1912-1",4), (31,"New Constantinople",4), (32,"New Detroit",4), (33,"New Iberia",1),
+         (35,"Nitir",8), (38,"Oresville",4),(39,"Oxford",4), (40,"Palan",2), (41,"Perry Naval Base",8), (43,"Rilke",1),
+         (44,"Rodin",1), (46,"Rygannon",2), (48,"Siva",8), (50,"Speke",1), (51,"Surtur",8), (52,"Thisbury",4),
+         (53,"Trinsic",4), (56,"Victoria",1), (57,"Vishnu",8), (58,"Wickerton",4)]
 
-basenames = ["Achilles", "Anapolis", "Basque", "Basra", "Beaconsfield", "Bodensee", "Burton", "Charon", 
-            "Drake", "Edinburgh", "Edom", "Elysia", "Erewhon", "Glasgow", "Gracchus", "Hector", "Heimdel", 
-            "Helen", "Jolson", "Joplin", "Kronecker", "Lisacc", "Liverpool", "Macabee", "Magdaline", "Matahari",
-            "Meadow", "Megiddo", "Mjolnar", "Munchen", "N1912-1", "New Constantinople", "New Detroit",
-            "New Iberia", "New Reno", "Nitir", "Oakham", "Olympus", "Oresville", "Oxford", "Palan",
-            "Perry Naval Base", "Remus", "Rilke", "Rodin", "Romulus", "Rygannon", "Saratov", "Siva", "Smallville",
-            "Speke", "Surtur", "Thisbury", "Trinsic", "Tuck's", "Valkyrie", "Victoria", "Vishnu", "Wickerton",
-            "Derelickt Base"]
+
+# if any required systems can't be reached from start base, impossible
+rchecks = [7, 9, 33, 34, 36, 37, 39, 41, 42, 50, 51, 58, 59, 60, 61, 62]
+# ending in -1 will indicate any system with a base
+# i want to be able to reach a base after drone kill
+mchecks = [[34,41], [33,41], [41,58], [33,50], [33,9], [51,59,-1], [51,60,-1], [51,61,-1], [51,62], [42,36,7,-1]]
 
 
 def makeseed():
@@ -184,25 +187,38 @@ inp = input("> ").strip().upper()
 if inp == "Y" or inp == "YES":
     randomspawns = "YES"
 
-if os.path.exists("INITCFG.PAK"):
-    if not os.path.exists("INITCFG.ori"):
-        shutil.copy("INITCFG.PAK", "INITCFG.ori")
-        print("INITCFG.PAK backup made")
-    else:
-        shutil.copy("INITCFG.ori", "INITCFG.PAK")
-
-    print("Randomize Start Base? (default NO, type Y or YES)")
-    inp = input("> ").strip().upper()
-    if inp == "Y" or inp == "YES":
-        randomstart = "YES"    
-
-
 rando = list()
 if randomjumps == "YES":
     rando, rseed = randomizejumps(rseed)
 
-if randomstart == "YES":
-    rb = random.randint(0, len(bases)-1)
+if os.path.exists("INITCFG.PAK"):
+    if not os.path.exists("INITCFG.ori"):
+        shutil.copy("INITCFG.PAK", "INITCFG.ori")
+        print("INITCFG.PAK backup made")
+
+    print("Randomize Start Base? (default NO, type Y or YES)")
+    inp = input("> ").strip().upper()
+    if inp == "Y" or inp == "YES":
+        randomstart = "YES"
+        rb = random.randint(0, len(bases)-1)
+
+    with open("INITCFG.ori", "rb") as f:
+        initcfg = bytearray(f.read())
+    
+    if randomstart == "YES":
+        initcfg = initcfg[:429]+initcfg[437:]   # remove the hidden system jumps
+        initcfg[0] = 65                         # update file length
+        initcfg[0x2A] = bases[rb][0]            # start base
+        initcfg[0x1C] = 173                     # offsets for data structures
+        initcfg[0x20] = 32
+        initcfg[0x24] = 50
+        initcfg[0x1AC] = 0                      # length of hidden nodes
+        # 0x31F is NAV map, bitassigned 0x1 = humbolt, 0x2 farris, 0x4 potter, 0x8 clark
+        initcfg[0x31F] = bases[rb][2]
+
+    with open("INITCFG.PAK", "wb") as f:
+        f.write(initcfg)
+
 
 #print(rando)
 #input()
@@ -217,7 +233,7 @@ with open("spoiler.txt", "w") as spfile:
     spfile.write(line)
     line = "Randomize Spawns? " + randomspawns + "\n"
     spfile.write(line)
-    line = "Randomize Start Base? " + randomstart + ", " + basenames[rb] + "\n\n"
+    line = "Randomize Start Base? " + randomstart + ", " + bases[rb][1] + "\n\n"
     spfile.write(line)
     line = "Jump List ====================\n\n"
     spfile.write(line)
@@ -280,11 +296,7 @@ with open("PRIV.TRE", "rb+") as file:
 
             pos = next
 
-if randomstart == "YES":
-    with open("INITCFG.PAK", "rb+") as file:
-        file.seek(42, 0)
-        file.write(int.to_bytes(rb))
-            
+
 print(rseed)
 print("Randomize Jumps?", randomjumps)
 print("Randomize Spawns?", randomspawns)
